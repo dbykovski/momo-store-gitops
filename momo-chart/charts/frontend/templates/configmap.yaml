@@ -9,14 +9,21 @@ data:
   default.conf: |
     server {
       listen 80 default_server;
-      server_name _;
 
-      location / {
-        root   /app/frontend;
-        index  index.html;
+      # Проксируем API на backend
+      location /api {
+        proxy_pass http://momo-store-backend:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
       }
 
-      location /api {
-        proxy_pass http://backend:{{ .Values.global.backendPort | int }}/;
+      # Отдаём собранный frontend
+      location / {
+        root /usr/share/nginx/html;
+        index index.html;
+        try_files $uri $uri/ /index.html;
       }
     }

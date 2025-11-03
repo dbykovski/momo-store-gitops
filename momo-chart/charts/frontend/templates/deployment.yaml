@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: "{{ .Chart.Name }}-{{ .Release.Name }}"
   labels:
-    {{- include "sausage-store.labels" . | nindent 4 }}
+    {{- include "momo-store.labels" . | nindent 4 }}
 spec:
   revisionHistoryLimit: {{ .Values.revisionHistoryLimit | default 10 }}
   replicas: {{ .Values.replicas | default 1 }}

@@ -1,6 +1,6 @@
 apiVersion: v2
 name: backend
-description: Sausage Store Backend Helm Chart
+description: momo-store Backend Helm Chart
 type: application
 version: 0.1.0
 appVersion: "latest"

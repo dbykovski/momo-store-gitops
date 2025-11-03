@@ -1,7 +1,7 @@
 {{/*
 Expand the name of the chart.
 */}}
-{{- define "sausage-store.name" -}}
+{{- define "momo-store.name" -}}
 {{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
@@ -10,7 +10,7 @@ Create a default fully qualified app name.
 We truncate at 63 chars because some Kubernetes name fields are limited to this (by the DNS naming spec).
 If release name contains chart name it will be used as a full name.
 */}}
-{{- define "sausage-store.fullname" -}}
+{{- define "momo-store.fullname" -}}
 {{- if .Values.fullnameOverride }}
 {{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
 {{- else }}
@@ -26,16 +26,16 @@ If release name contains chart name it will be used as a full name.
 {{/*
 Create chart name and version as used by the chart label.
 */}}
-{{- define "sausage-store.chart" -}}
+{{- define "momo-store.chart" -}}
 {{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
 {{/*
 Common labels
 */}}
-{{- define "sausage-store.labels" -}}
-helm.sh/chart: {{ include "sausage-store.chart" . }}
-{{ include "sausage-store.selectorLabels" . }}
+{{- define "momo-store.labels" -}}
+helm.sh/chart: {{ include "momo-store.chart" . }}
+{{ include "momo-store.selectorLabels" . }}
 {{- if .Chart.AppVersion }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 {{- end }}
@@ -52,17 +52,17 @@ env: {{ .Values.global.environment }}
 {{/*
 Selector labels
 */}}
-{{- define "sausage-store.selectorLabels" -}}
-app.kubernetes.io/name: {{ include "sausage-store.name" . }}
+{{- define "momo-store.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "momo-store.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{/*
 Create the name of the service account to use
 */}}
-{{- define "sausage-store.serviceAccountName" -}}
+{{- define "momo-store.serviceAccountName" -}}
 {{- if .Values.serviceAccount.create }}
-{{- default (include "sausage-store.fullname" .) .Values.serviceAccount.name }}
+{{- default (include "momo-store.fullname" .) .Values.serviceAccount.name }}
 {{- else }}
 {{- default "default" .Values.serviceAccount.name }}
 {{- end }}
