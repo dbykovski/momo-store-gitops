@@ -4,7 +4,6 @@ global:
   appName: momo-store
   environment: test
   imageRegistry: gitlab.praktikum-services.ru:5050/std-ext-019-01/momo-store
-
 backend:
   name: backend
   revisionHistoryLimit: 12
@@ -16,7 +15,7 @@ backend:
       maxSurge: 20%
   image:
     name: "momo-backend"
-    tag: "latest"
+    tag: "last_test"
   resources:
     requests:
       cpu: "200m"
@@ -33,7 +32,6 @@ backend:
       maxAllowed:
         cpu: 500m
         memory: 500Mi
-
 frontend:
   name: frontend
   revisionHistoryLimit: 12
