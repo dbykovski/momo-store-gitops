@@ -15,7 +15,7 @@ backend:
       maxSurge: 20%
   image:
     name: "momo-backend"
-    tag: "1.0.2492458"
+    tag: "1.0.2492928"
   resources:
     requests:
       cpu: "200m"
