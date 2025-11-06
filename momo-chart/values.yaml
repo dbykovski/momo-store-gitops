@@ -48,3 +48,5 @@ frontend:
     limits:
       cpu: "200m"
       memory: "128Mi"
+image:
+  tag: ff6f3e39884723ed4679298398bd3f152c812899
