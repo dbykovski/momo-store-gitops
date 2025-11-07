@@ -45,10 +45,10 @@ deploy-helm:
     - helm repo add my-nexus "$NEXUS_REPO_HELM_URL" --username "$NEXUS_REPO_USER" --password "$NEXUS_REPO_PASS"
     - helm repo update
     - >
-      helm upgrade --install momo-store my-nexus/momo-store \
-      --namespace momo-store \
-      --create-namespace \
-      --set-string secrets.dockerConfigJson="${DOCKER_CONFIG_JSON}" \
+      helm upgrade --install momo-store my-nexus/momo-store
+      --namespace momo-store
+      --create-namespace
+      --set-string secrets.dockerConfigJson="${DOCKER_CONFIG_JSON}"
       --atomic --timeout 15m
   after_script:
     - rm $HOME/.kube/config
