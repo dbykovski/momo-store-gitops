@@ -1,6 +1,9 @@
 workflow:
   rules:
-    - when: manual
+    # Создаём pipeline только при ручном запуске из UI
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+      when: always
+    - when: never
 
 stages:
   - release
