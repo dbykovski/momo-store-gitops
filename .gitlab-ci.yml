@@ -33,27 +33,14 @@ upload-helm:
 
 deploy-helm:
   stage: deploy
-  image: cr.yandex/yc/cli:latest  # ✅ образ с yc
+  image: lwolf/helm-kubectl-docker:v1.21.1-v3.6.0
   needs:
     - job: upload-helm
       artifacts: false
   before_script:
-    # Установка kubectl и helm (в yc образе их нет)
-    - curl -LO "https://storage.googleapis.com/kubernetes-release/release/$(curl -s https://storage.googleapis.com/kubernetes-release/release/stable.txt)/bin/linux/amd64/kubectl"
-    - install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
-    - curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
-    - chmod 700 get_helm.sh && ./get_helm.sh
-
-    # Аутентификация в Yandex Cloud (токен берём из переменной)
-    - echo "$YC_TOKEN" > /tmp/yc-token
-    - yc config set token "$(cat /tmp/yc-token)"
-    - yc config set cloud-id "$YC_CLOUD_ID"
-    - yc config set folder-id "$YC_FOLDER_ID"
-
-    # Получаем kubeconfig для кластера
     - mkdir -p $HOME/.kube
-    - yc managed-kubernetes cluster get-credentials "$YC_CLUSTER_ID" --external --force-refresh
-
+    - printf '%s' "$KUBE_CONFIG" > "$HOME/.kube/config"
+    - chmod 600 $HOME/.kube/config
   script:
     - helm repo add my-nexus "$NEXUS_REPO_HELM_URL" --username "$NEXUS_REPO_USER" --password "$NEXUS_REPO_PASS"
     - helm repo update
@@ -61,6 +48,5 @@ deploy-helm:
       helm upgrade --install momo-store my-nexus/momo-store \
         --set-string secrets.dockerConfigJson="${DOCKER_CONFIG_JSON}" \
         --atomic --timeout 15m
-
   after_script:
-    - rm -rf $HOME/.kube
+    - rm $HOME/.kube/config
