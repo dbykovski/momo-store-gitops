@@ -28,7 +28,7 @@ data:
         telegram_configs:
         - send_resolved: true
           bot_token: {{ .Values.telegram_bot_token | quote }}
-          chat_id: {{ .Values.telegram_chat_id | atoi }}
+          chat_id: {{ .Values.telegram_chat_id }}
           message: |-
             {{ "{{ range .Alerts }}" }}
             🚨 <b>{{ "{{ .Labels.alertname }}" }}</b> — {{ "{{ .Annotations.summary }}" }}
