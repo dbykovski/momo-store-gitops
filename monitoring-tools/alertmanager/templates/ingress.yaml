@@ -11,7 +11,7 @@ metadata:
     nginx.ingress.kubernetes.io/rewrite-target: /
 spec:
   rules:
-  - host: "{{ .Release.Namespace }}-alertmanager.k8s.praktikum-services.tech"
+  - host: "{{ .Release.Namespace }}-alertmanager.momo.dbykovski.ru"
     http:
       paths:
       - path: /
