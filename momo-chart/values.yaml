@@ -1,5 +1,5 @@
 global:
-  backendPort: 8080
+  backendPort: 8081
   springFlywayBaseline: true
   appName: momo-store
   environment: test
