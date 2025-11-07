@@ -8,22 +8,60 @@ metadata:
 data:
   default.conf: |
     server {
-      listen 80 default_server;
+      listen 80;
+      server_name _;
 
-      # Проксируем API на backend
-      location /api {
-        proxy_pass http://momo-store-backend:8080;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
+      # 📂 Папка с production-сборкой Vue
+      root /usr/share/nginx/html;
+      index index.html;
+
+      # -------------------------------------------------------------------------
+      # 🔁 ПРОКСИРОВАНИЕ ЗАПРОСОВ К BACKEND API
+      # -------------------------------------------------------------------------
+      location /api/ {
+          # Все запросы /api/* перенаправляются на сервис backend:8081
+          proxy_pass http://backend:8081/;  # ← обратим внимание на слэш в конце!
+          proxy_http_version 1.1;
+
+          # Передаём реальные заголовки запроса
+          proxy_set_header Host $host;
+          proxy_set_header X-Real-IP $remote_addr;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+          proxy_set_header X-Forwarded-Proto $scheme;
+
+          # Буферизация ответов от backend (чтобы избежать 502 при больших JSON)
+          proxy_buffers 16 16k;
+          proxy_buffer_size 32k;
       }
 
-      # Отдаём собранный frontend
+      # -------------------------------------------------------------------------
+      # 🧭 SPA ROUTING (Vue Router history mode)
+      # -------------------------------------------------------------------------
       location / {
-        root /usr/share/nginx/html;
-        index index.html;
-        try_files $uri $uri/ /index.html;
+          # Если файла нет — возвращаем index.html (чтобы SPA сам отрендерил маршрут)
+          try_files $uri $uri/ /index.html;
       }
+
+      # -------------------------------------------------------------------------
+      # 📦 КЭШИРОВАНИЕ СТАТИКИ
+      # -------------------------------------------------------------------------
+      location ~* \.(js|css|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|otf)$ {
+          # Отдаём статические файлы напрямую с клиента Nginx
+          expires 1y;
+          add_header Cache-Control "public, immutable";
+          try_files $uri /index.html;
+      }
+
+      # -------------------------------------------------------------------------
+      # 💨 GZIP-СЖАТИЕ
+      # -------------------------------------------------------------------------
+      gzip on;
+      gzip_types
+          text/plain
+          text/css
+          application/json
+          application/javascript
+          application/xml
+          application/octet-stream;
+      gzip_min_length 256;
     }

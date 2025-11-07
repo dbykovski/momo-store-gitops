@@ -1,0 +1,51 @@
+workflow:
+  rules:
+    - when: manual
+
+stages:
+  - release
+  - deploy
+
+variables:
+  VERSION: 0.1.${CI_PIPELINE_ID}
+
+upload-helm:
+  stage: release
+  image: lwolf/helm-kubectl-docker:v1.21.1-v3.6.0
+  variables:
+    NEXUS_REPO_CONTEXT_PATH: "/repository/std-ext-019-01-helm/"
+  before_script:
+    - apk --no-cache add git curl ca-certificates
+    - helm plugin install https://github.com/chartmuseum/helm-push.git
+    - helm repo add my-nexus "$NEXUS_REPO_HELM_URL" --username "$NEXUS_REPO_USER" --password "$NEXUS_REPO_PASS"
+    - helm repo update
+  script:
+    - cd momo-chart
+    - helm package --version "$VERSION" .
+    - >
+      helm cm-push "./momo-store-${VERSION}.tgz" my-nexus
+      --username "$NEXUS_REPO_USER"
+      --password "$NEXUS_REPO_PASS"
+      --context-path "$NEXUS_REPO_CONTEXT_PATH"
+  after_script:
+    - rm -f "$HOME/.kube/config"
+
+deploy-helm:
+  stage: deploy
+  image: lwolf/helm-kubectl-docker:v1.21.1-v3.6.0
+  needs:
+    - job: upload-helm
+      artifacts: false
+  before_script:
+    - mkdir -p $HOME/.kube
+    - printf '%s' "$KUBE_CONFIG" > "$HOME/.kube/config"
+    - chmod 600 $HOME/.kube/config
+  script:
+    - helm repo add my-nexus "$NEXUS_REPO_HELM_URL" --username "$NEXUS_REPO_USER" --password "$NEXUS_REPO_PASS"
+    - helm repo update
+    - >
+      helm upgrade --install momo-store my-nexus/momo-store \
+        --set-string secrets.dockerConfigJson="${DOCKER_CONFIG_JSON}" \
+        --atomic --timeout 15m
+  after_script:
+    - rm $HOME/.kube/config
