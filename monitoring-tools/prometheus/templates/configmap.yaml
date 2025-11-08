@@ -16,7 +16,7 @@ data:
       alertmanagers:
       - static_configs:
         - targets:
-          - "alertmanager.{{ .Release.Namespace }}.svc.cluster.local:9093"
+          - "alertmanager:9093"
 
     rule_files:
        - "/config/*"

@@ -27,6 +27,7 @@ spec:
         args:
           - '--config.file=/etc/alertmanager/alertmanager.yml'
           - '--storage.path=/alertmanager'
+          - "--web.listen-address=:9093"
         resources:
           limits:
             cpu: 0.5
