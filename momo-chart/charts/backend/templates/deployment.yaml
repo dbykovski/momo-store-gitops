@@ -45,7 +45,7 @@ spec:
               containerPort: {{ .Values.global.backendPort | int }}
           livenessProbe:
             httpGet:
-              path: /actuator/health
+              path: /health
               port: {{ .Values.global.backendPort | int }}
             initialDelaySeconds: 15
             periodSeconds: 30
