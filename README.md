@@ -47,8 +47,9 @@
 ## ⚙️ Настройка подключения к кластеру
 
 ### Получаем ID кластера
+```bash
   yc managed-kubernetes cluster list
-
+```
 ### Подключаемся
   CLUSTER_ID=<ID_кластера>
   yc managed-kubernetes cluster get-credentials --id $CLUSTER_ID --external
