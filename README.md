@@ -1,21 +1,19 @@
-## 📘 `momo-store-gitops/README.md`
-
-```markdown
 # 🧩 momo-store-gitops
 
 **momo-store-gitops** — репозиторий GitOps-уровня проекта **Momo Store**.  
-Содержит Helm-чарты, манифесты и настройки мониторинга для Kubernetes-кластера в **Яндекс Облаке**.
+Содержит Helm-чарты, манифесты, мониторинг и конфигурацию системных компонентов  
+для Kubernetes-кластера в **Яндекс Облаке**.
 
 ---
 
 ## ☸️ GitOps-подход
 
-Git-репозиторий является **источником истины** для состояния кластера.  
-Деплой и обновления производятся вручную через **GitLab CI**,  
-а в дальнейшем планируется внедрение **ArgoCD** для автоматической синхронизации.
+Репозиторий является **источником истины (Single Source of Truth)** для состояния кластера.  
+Деплой и обновления выполняются вручную через **GitLab CI**,  
+а в дальнейшем планируется внедрение **ArgoCD** для автоматической синхронизации состояния кластера.
 
 > **GitOps:** Helm + GitLab CI  
-> (управление через Git; дальнейшие доработки — внедрение ArgoCD для авто-синхронизации состояния кластера с этим репозиторием)
+> *(дальнейшие доработки — внедрение ArgoCD для авто-синхронизации состояния кластера с этим репозиторием)*
 
 ---
 
@@ -32,43 +30,187 @@ Git-репозиторий является **источником истины*
 
 ---
 
-## 🚀 Деплой приложения
+## 🔐 Подготовка доступа из GitLab к кластеру Kubernetes
 
-Деплой выполняется **вручную** через пайплайн GitLab.
+Для работы пайплайнов и деплоя необходимо добавить два секрета  
+в **GitLab CI/CD Variables** проекта `momo-store-gitops`:
 
-1. В файле `values.yaml` обновляется версия Docker-образа (актуальная версия из ветки `main` проекта `momo-store`).  
-2. Запускается пайплайн деплоя Helm-чарта.  
-3. В кластере обновляется релиз `momo-store`.
+| Переменная | Назначение |
+|-------------|------------|
+| `KUBECONFIG` | Содержимое kubeconfig-файла для доступа к кластеру |
+| `DOCKER_CONFIG_JSON` | Содержимое файла `~/.docker/config.json` (авторизация в GitLab Container Registry) |
 
-### Пример:
-```bash
-helm upgrade --install momo-store ./charts/momo-store -n momo -f values.yaml
+---
+
+### ⚙️ Настройка подключения к кластеру
+
+1. Получаем ID кластера:
+   ```bash
+   yc managed-kubernetes cluster list
+
+Подключаемся:
+
+CLUSTER_ID=<ID_кластера>
+yc managed-kubernetes cluster get-credentials --id $CLUSTER_ID --external
+kubectl cluster-info
+
+
+Создаём сервисный аккаунт и получаем токен:
+
+kubectl apply -f k8s/service-account.yaml
+SA_SECRET=$(kubectl -n kube-system get secret | grep admin-user-token | awk '{print $1}')
+SA_TOKEN=$(kubectl -n kube-system get secret $SA_SECRET -o jsonpath='{.data.token}' | base64 --decode)
+
+
+Извлекаем CA и endpoint:
+
+kubectl -n kube-system get secret $SA_SECRET -o jsonpath='{.data.ca\.crt}' | base64 --decode > ca.crt
+MASTER_ENDPOINT=$(yc managed-kubernetes cluster get --id $CLUSTER_ID --format json | jq -r '.master.endpoints.external_v4.endpoint')
+
+
+Собираем переносимый kubeconfig:
+
+kubectl config set-cluster momo-k8s \
+  --server=$MASTER_ENDPOINT \
+  --certificate-authority=ca.crt \
+  --embed-certs=true \
+  --kubeconfig=kubeconfig.yaml
+
+kubectl config set-credentials admin-user \
+  --token=$SA_TOKEN \
+  --kubeconfig=kubeconfig.yaml
+
+kubectl config set-context momo-context \
+  --cluster=momo-k8s \
+  --user=admin-user \
+  --kubeconfig=kubeconfig.yaml
+
+kubectl config use-context momo-context --kubeconfig=kubeconfig.yaml
+
+
+Содержимое kubeconfig.yaml добавить в GitLab переменную KUBECONFIG.
+
+🐳 Настройка доступа к Registry
+
+Создать Deploy Token с правом read_registry в настройках GitLab.
+
+Войти в реестр:
+
+docker login gitlab.praktikum-services.ru:5050 \
+  -u "gitlab+deploy-token-XXX" \
+  -p "<your-token>"
+
+
+Скопировать содержимое ~/.docker/config.json и добавить его как переменную DOCKER_CONFIG_JSON.
+
+🌐 Установка системных компонентов
+🌍 Ingress Controller
+helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+helm repo update
+
+helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx \
+  --namespace ingress-nginx \
+  --create-namespace \
+  --set controller.service.annotations."service\.beta\.kubernetes\.io/yandex-load-balancer-type"=external
+
+🔐 cert-manager
+
+Автоматическая выдача TLS-сертификатов:
+
+helm repo add jetstack https://charts.jetstack.io
+helm repo update
+helm upgrade --install cert-manager jetstack/cert-manager \
+  --namespace cert-manager \
+  --create-namespace \
+  --set installCRDs=true \
+  --atomic
+
+⚙️ Vertical Pod Autoscaler (VPA)
+
+Автоматическая подстройка ресурсов контейнеров:
+
+helm repo add fairwinds-stable https://charts.fairwinds.com/stable
+helm repo update
+helm upgrade --install vpa fairwinds-stable/vpa \
+  --namespace kube-system --atomic
 
 📈 Мониторинг и алертинг
 
-Мониторинг разворачивается Helm-чартом:
+Устанавливается в namespace monitoring:
 
-helm upgrade --install monitoring ./charts/monitoring -n monitoring
+helm upgrade --install grafana grafana \
+  --namespace monitoring --create-namespace --atomic
+
+helm upgrade --install prometheus prometheus \
+  --namespace monitoring --create-namespace --atomic
+
+helm upgrade --install alertmanager alertmanager \
+  --namespace monitoring --create-namespace --atomic
 
 
-Включает:
+Дашборды:
 
-Prometheus (сбор метрик)
+Grafana → http://momo-store-grafana.momo.dbykovski.ru/
 
-Grafana (дашборды)
+Prometheus → http://momo-store-monitoring.momo.dbykovski.ru/
 
-Alertmanager (уведомления в Telegram)
+Alertmanager → http://momo-store-alertmanager.momo.dbykovski.ru/
 
-📦 Репозитории проекта
+🚀 Деплой приложения через GitLab
+🧩 Логика пайплайна
+
+Пайплайн запускается вручную из интерфейса GitLab
+и состоит из двух этапов — release и deploy.
+
+release
+
+Пакует Helm-чарт и загружает его в Nexus:
+
+upload-helm:
+  stage: release
+  image: lwolf/helm-kubectl-docker:v1.21.1-v3.6.0
+  script:
+    - cd momo-chart
+    - helm package --version "$VERSION" .
+    - helm cm-push "./momo-store-${VERSION}.tgz" my-nexus
+
+deploy
+
+Разворачивает чарт в кластере Kubernetes:
+
+deploy-helm:
+  stage: deploy
+  image: lwolf/helm-kubectl-docker:v1.21.1-v3.6.0
+  before_script:
+    - mkdir -p $HOME/.kube
+    - printf '%s' "$KUBE_CONFIG" > "$HOME/.kube/config"
+    - chmod 600 $HOME/.kube/config
+  script:
+    - helm repo add my-nexus "$NEXUS_REPO_HELM_URL"
+    - helm repo update
+    - >
+      helm upgrade --install momo-store my-nexus/momo-store
+      --namespace momo-store
+      --create-namespace
+      --set-string secrets.dockerConfigJson="${DOCKER_CONFIG_JSON}"
+      --atomic --timeout 15m
+
+
+✅ Таким образом:
+
+Helm-чарт пакуется и загружается в Nexus;
+
+затем устанавливается или обновляется в кластере;
+
+доступ к кластеру и Registry обеспечивается переменными KUBECONFIG и DOCKER_CONFIG_JSON.
+
+🗂 Репозитории проекта
 Репозиторий	Назначение
-momo-store-infrastructure
-	Terraform, кластер и сеть
-momo-store
-	Исходный код приложения
+momo-store-infrastructure	Terraform, создание сети и кластера
+momo-store	Исходный код фронтенда и бэкенда
+momo-store-gitops	Управление релизами, чарты и мониторинг
 👨‍💻 Автор
 
-Быковский Дмитрий, std-ext-019-01
-
-Проект по курсу «DevOps для эксплуатации и разработки»
-
+Быковский Дмитрий (std-ext-019-01)
+Проект по курсу «DevOps для эксплуатации и разработки»,
 Ноябрь 2025
