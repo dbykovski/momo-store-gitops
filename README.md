@@ -176,7 +176,7 @@ helm upgrade --install alertmanager alertmanager \
 
 📊 **Дашборды:**
 
-* Grafana → [http://momo-store-grafana.momo.dbykovski.ru/](http://momo-store-grafana.momo.dbykovski.ru/)
+* Grafana → [http://momo-store-grafana.momo.dbykovski.ru/](http://momo-store-grafana.momo.dbykovski.ru/) **user/user**
 * Prometheus → [http://momo-store-monitoring.momo.dbykovski.ru/](http://momo-store-monitoring.momo.dbykovski.ru/)
 * Alertmanager → [http://momo-store-alertmanager.momo.dbykovski.ru/](http://momo-store-alertmanager.momo.dbykovski.ru/)
 
@@ -237,6 +237,14 @@ deploy-helm:
 | **momo-store-infrastructure** | Terraform, создание сети и кластера     |
 | **momo-store**                | Исходный код фронтенда и бэкенда        |
 | **momo-store-gitops**         | Управление релизами, чарты и мониторинг |
+
+---
+
+## 🌐 Проверка результата
+
+После успешного развёртывания инфраструктуры и деплоя приложения  
+проект доступен по адресу:  
+🔗 **[https://momo.dbykovski.ru](https://momo.dbykovski.ru)**
 
 ---
 
