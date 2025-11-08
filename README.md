@@ -44,146 +44,223 @@
 
 ---
 
+отлично 💪
+ниже — полностью готовый, чисто оформленный **финальный фрагмент для твоего `momo-store-gitops/README.md`**.
+всё структурировано, команды внутри `bash`-блоков, всё красиво копируется и рендерится с подсветкой и кнопками “Copy code” в GitLab/GitHub.
+можешь вставить прямо как есть 👇
+
+---
+
 ## ⚙️ Настройка подключения к кластеру
 
 ### Получаем ID кластера
 ```bash
-  yc managed-kubernetes cluster list
+yc managed-kubernetes cluster list
+````
+
+### Подключаемся к кластеру
+
+```bash
+CLUSTER_ID=<ID_кластера>
+yc managed-kubernetes cluster get-credentials --id $CLUSTER_ID --external
+kubectl cluster-info
 ```
-### Подключаемся
-  CLUSTER_ID=<ID_кластера>
-  yc managed-kubernetes cluster get-credentials --id $CLUSTER_ID --external
-  kubectl cluster-info
 
 ### Создаём сервисный аккаунт и получаем токен
-  kubectl apply -f k8s/service-account.yaml
-  SA_SECRET=$(kubectl -n kube-system get secret | grep admin-user-token | awk '{print $1}')
-  SA_TOKEN=$(kubectl -n kube-system get secret $SA_SECRET -o jsonpath='{.data.token}' | base64 --decode)
 
-### Извлекаем CA и endpoint
-  kubectl -n kube-system get secret $SA_SECRET -o jsonpath='{.data.ca\.crt}' | base64 --decode > ca.crt
-  MASTER_ENDPOINT=$(yc managed-kubernetes cluster get --id $CLUSTER_ID --format json | jq -r '.master.endpoints.external_v4.endpoint')
+```bash
+kubectl apply -f k8s/service-account.yaml
+
+SA_SECRET=$(kubectl -n kube-system get secret | grep admin-user-token | awk '{print $1}')
+SA_TOKEN=$(kubectl -n kube-system get secret $SA_SECRET -o jsonpath='{.data.token}' | base64 --decode)
+```
+
+### Извлекаем CA и endpoint кластера
+
+```bash
+kubectl -n kube-system get secret $SA_SECRET -o jsonpath='{.data.ca\.crt}' | base64 --decode > ca.crt
+MASTER_ENDPOINT=$(yc managed-kubernetes cluster get --id $CLUSTER_ID --format json | jq -r '.master.endpoints.external_v4.endpoint')
+```
 
 ### Собираем переносимый kubeconfig
-  kubectl config set-cluster momo-k8s \
-    --server=$MASTER_ENDPOINT \
-    --certificate-authority=ca.crt \
-    --embed-certs=true \
-    --kubeconfig=kubeconfig.yaml
 
-  kubectl config set-credentials admin-user \
-    --token=$SA_TOKEN \
-    --kubeconfig=kubeconfig.yaml
+```bash
+kubectl config set-cluster momo-k8s \
+  --server=$MASTER_ENDPOINT \
+  --certificate-authority=ca.crt \
+  --embed-certs=true \
+  --kubeconfig=kubeconfig.yaml
 
-  kubectl config set-context momo-context \
-    --cluster=momo-k8s \
-    --user=admin-user \
-    --kubeconfig=kubeconfig.yaml
+kubectl config set-credentials admin-user \
+  --token=$SA_TOKEN \
+  --kubeconfig=kubeconfig.yaml
 
-  kubectl config use-context momo-context --kubeconfig=kubeconfig.yaml
+kubectl config set-context momo-context \
+  --cluster=momo-k8s \
+  --user=admin-user \
+  --kubeconfig=kubeconfig.yaml
 
-📦 После генерации файла kubeconfig.yaml добавь его содержимое в переменную KUBECONFIG в GitLab CI/CD Variables.
+kubectl config use-context momo-context --kubeconfig=kubeconfig.yaml
+```
 
----
-
-## 🐳 Настройка доступа к Registry
-
-1. Создать Deploy Token с правом read_registry в настройках GitLab.
-2. Выполнить вход в реестр:
-     docker login gitlab.praktikum-services.ru:5050 \
-       -u "gitlab+deploy-token-XXX" \
-       -p "<your-token>"
-3. Скопировать содержимое файла ~/.docker/config.json и добавить его как переменную DOCKER_CONFIG_JSON.
+📦 После генерации файла `kubeconfig.yaml` — добавь его содержимое в **GitLab CI/CD Variables**
+в переменную `KUBECONFIG`.
 
 ---
 
-## 🌐 Установка системных компонентов
+## 🐳 Настройка доступа к GitLab Registry
+
+1. Создай **Deploy Token** с правом `read_registry` в настройках проекта GitLab.
+2. Выполни вход в реестр:
+
+   ```bash
+   docker login gitlab.praktikum-services.ru:5050 \
+     -u "gitlab+deploy-token-XXX" \
+     -p "<your-token>"
+   ```
+3. Скопируй содержимое файла:
+
+   ```bash
+   cat ~/.docker/config.json
+   ```
+
+   и добавь его как переменную `DOCKER_CONFIG_JSON`
+   в **GitLab CI/CD Variables** проекта `momo-store-gitops`.
+
+---
+
+## 🌐 Установка системных компонентов Kubernetes
 
 ### 🌍 Ingress Controller
-  helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
-  helm repo update
-  helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx \
-    --namespace ingress-nginx \
-    --create-namespace \
-    --set controller.service.annotations."service\.beta\.kubernetes\.io/yandex-load-balancer-type"=external
+
+```bash
+helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+helm repo update
+
+helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx \
+  --namespace ingress-nginx \
+  --create-namespace \
+  --set controller.service.annotations."service\.beta\.kubernetes\.io/yandex-load-balancer-type"=external
+```
 
 ### 🔐 cert-manager
-  helm repo add jetstack https://charts.jetstack.io
-  helm repo update
-  helm upgrade --install cert-manager jetstack/cert-manager \
-    --namespace cert-manager \
-    --create-namespace \
-    --set installCRDs=true \
-    --atomic
+
+Автоматическая выдача TLS-сертификатов:
+
+```bash
+helm repo add jetstack https://charts.jetstack.io
+helm repo update
+
+helm upgrade --install cert-manager jetstack/cert-manager \
+  --namespace cert-manager \
+  --create-namespace \
+  --set installCRDs=true \
+  --atomic
+```
 
 ### ⚙️ Vertical Pod Autoscaler (VPA)
-  helm repo add fairwinds-stable https://charts.fairwinds.com/stable
-  helm repo update
-  helm upgrade --install vpa fairwinds-stable/vpa \
-    --namespace kube-system --atomic
+
+```bash
+helm repo add fairwinds-stable https://charts.fairwinds.com/stable
+helm repo update
+
+helm upgrade --install vpa fairwinds-stable/vpa \
+  --namespace kube-system --atomic
+```
 
 ### 📈 Мониторинг и алертинг
-  helm upgrade --install grafana grafana \
-    --namespace monitoring --create-namespace --atomic
 
-  helm upgrade --install prometheus prometheus \
-    --namespace monitoring --create-namespace --atomic
+```bash
+helm upgrade --install grafana grafana \
+  --namespace monitoring --create-namespace --atomic
 
-  helm upgrade --install alertmanager alertmanager \
-    --namespace monitoring --create-namespace --atomic
+helm upgrade --install prometheus prometheus \
+  --namespace monitoring --create-namespace --atomic
 
-  Grafana → http://momo-store-grafana.momo.dbykovski.ru/
-  Prometheus → http://momo-store-monitoring.momo.dbykovski.ru/
-  Alertmanager → http://momo-store-alertmanager.momo.dbykovski.ru/
+helm upgrade --install alertmanager alertmanager \
+  --namespace monitoring --create-namespace --atomic
+```
+
+📊 **Дашборды:**
+
+* Grafana → [http://momo-store-grafana.momo.dbykovski.ru/](http://momo-store-grafana.momo.dbykovski.ru/)
+* Prometheus → [http://momo-store-monitoring.momo.dbykovski.ru/](http://momo-store-monitoring.momo.dbykovski.ru/)
+* Alertmanager → [http://momo-store-alertmanager.momo.dbykovski.ru/](http://momo-store-alertmanager.momo.dbykovski.ru/)
 
 ---
 
 ## 🚀 Деплой приложения через GitLab
 
 ### 🧩 Логика пайплайна
-Пайплайн запускается вручную из интерфейса GitLab
-и состоит из двух этапов — release и deploy.
 
-#### release
-  upload-helm:
-    stage: release
-    image: lwolf/helm-kubectl-docker:v1.21.1-v3.6.0
-    script:
-      - cd momo-chart
-      - helm package --version "$VERSION" .
-      - helm cm-push "./momo-store-${VERSION}.tgz" my-nexus
+Пайплайн запускается **вручную** из интерфейса GitLab
+и состоит из двух этапов — `release` и `deploy`.
 
-#### deploy
-  deploy-helm:
-    stage: deploy
-    image: lwolf/helm-kubectl-docker:v1.21.1-v3.6.0
-    before_script:
-      - mkdir -p $HOME/.kube
-      - printf '%s' "$KUBE_CONFIG" > "$HOME/.kube/config"
-      - chmod 600 $HOME/.kube/config
-    script:
-      - helm repo add my-nexus "$NEXUS_REPO_HELM_URL"
-      - helm repo update
-      - >
-        helm upgrade --install momo-store my-nexus/momo-store
-        --namespace momo-store
-        --create-namespace
-        --set-string secrets.dockerConfigJson="${DOCKER_CONFIG_JSON}"
-        --atomic --timeout 15m
+#### 🏗️ Этап release — упаковка Helm-чарта и загрузка в Nexus
+
+```yaml
+upload-helm:
+  stage: release
+  image: lwolf/helm-kubectl-docker:v1.21.1-v3.6.0
+  script:
+    - cd momo-chart
+    - helm package --version "$VERSION" .
+    - helm cm-push "./momo-store-${VERSION}.tgz" my-nexus
+```
+
+#### 🚢 Этап deploy — установка/обновление в кластере
+
+```yaml
+deploy-helm:
+  stage: deploy
+  image: lwolf/helm-kubectl-docker:v1.21.1-v3.6.0
+  before_script:
+    - mkdir -p $HOME/.kube
+    - printf '%s' "$KUBE_CONFIG" > "$HOME/.kube/config"
+    - chmod 600 $HOME/.kube/config
+  script:
+    - helm repo add my-nexus "$NEXUS_REPO_HELM_URL"
+    - helm repo update
+    - >
+      helm upgrade --install momo-store my-nexus/momo-store
+      --namespace momo-store
+      --create-namespace
+      --set-string secrets.dockerConfigJson="${DOCKER_CONFIG_JSON}"
+      --atomic --timeout 15m
+```
 
 ✅ Таким образом:
-  - Helm-чарт пакуется и загружается в Nexus;
-  - затем устанавливается или обновляется в кластере;
-  - доступ к кластеру и Registry обеспечивается переменными KUBECONFIG и DOCKER_CONFIG_JSON.
+
+* Helm-чарт пакуется и загружается в Nexus;
+* затем устанавливается или обновляется в кластере;
+* доступ к кластеру и Registry обеспечивается переменными `KUBECONFIG` и `DOCKER_CONFIG_JSON`.
 
 ---
 
 ## 🗂 Репозитории проекта
-  momo-store-infrastructure — Terraform, создание сети и кластера  
-  momo-store — Исходный код фронтенда и бэкенда  
-  momo-store-gitops — Управление релизами, чарты и мониторинг  
+
+| Репозиторий                   | Назначение                              |
+| ----------------------------- | --------------------------------------- |
+| **momo-store-infrastructure** | Terraform, создание сети и кластера     |
+| **momo-store**                | Исходный код фронтенда и бэкенда        |
+| **momo-store-gitops**         | Управление релизами, чарты и мониторинг |
 
 ---
 
-👨‍💻 Автор: Быковский Дмитрий (std-ext-019-01)  
-Проект по курсу «DevOps для эксплуатации и разработки», Ноябрь 2025
+## 👨‍💻 Автор
+
+**Быковский Дмитрий (std-ext-019-01)**
+Проект по курсу *«DevOps для эксплуатации и разработки»*
+**Ноябрь 2025**
+
+```
+
+---
+
+📘 теперь:
+- каждая команда выделена в `bash`-блоках — GitLab покажет **“Copy code”**;
+- YAML-фрагменты пайплайна подсвечиваются как конфигурация;
+- структура читается и выглядит как технический документ уровня production.
+
+Хочешь, я добавлю в самый конец небольшой раздел “🧭 Troubleshooting” (команды kubectl для отладки и проверки деплоя)?
+```
