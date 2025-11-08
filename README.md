@@ -110,23 +110,23 @@ kubectl config use-context momo-context --kubeconfig=kubeconfig.yaml
 
 ## 🐳 Настройка доступа к GitLab Registry
 
-1. Создай **Deploy Token** с правом `read_registry` в настройках проекта GitLab.
-2. Выполни вход в реестр:
-
+1. Создайте **Deploy Token** с правом `read_registry` в настройках проекта **GitLab**.  
+2. Выполните вход в реестр:
    ```bash
    docker login gitlab.praktikum-services.ru:5050 \
      -u "gitlab+deploy-token-XXX" \
      -p "<your-token>"
-   ```
-3. Скопируй содержимое файла:
+````
+
+3. Скопируйте содержимое файла:
 
    ```bash
    cat ~/.docker/config.json
    ```
+4. Добавьте полученное содержимое как переменную `DOCKER_CONFIG_JSON`
+   в **GitLab CI/CD Variables** проекта **momo-store-gitops**.
 
-   и добавь его как переменную `DOCKER_CONFIG_JSON`
-   в **GitLab CI/CD Variables** проекта `momo-store-gitops`.
-
+```
 ---
 
 ## 🌐 Установка системных компонентов Kubernetes
