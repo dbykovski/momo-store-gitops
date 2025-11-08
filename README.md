@@ -176,7 +176,7 @@ helm upgrade --install alertmanager alertmanager \
 
 📊 **Дашборды:**
 
-* Grafana → [http://momo-store-grafana.momo.dbykovski.ru/](http://momo-store-grafana.momo.dbykovski.ru/)
+* Grafana - user/user → [http://momo-store-grafana.momo.dbykovski.ru/](http://momo-store-grafana.momo.dbykovski.ru/) 
 * Prometheus → [http://momo-store-monitoring.momo.dbykovski.ru/](http://momo-store-monitoring.momo.dbykovski.ru/)
 * Alertmanager → [http://momo-store-alertmanager.momo.dbykovski.ru/](http://momo-store-alertmanager.momo.dbykovski.ru/)
 
