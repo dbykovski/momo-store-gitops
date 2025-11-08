@@ -11,8 +11,16 @@ data:
     global:
       scrape_interval: 10s
       scrape_timeout: 10s
+
+    alerting:
+      alertmanagers:
+      - static_configs:
+        - targets:
+          - "alertmanager.{{ .Release.Namespace }}.svc.cluster.local:9093"
+
     rule_files:
        - "/config/*"
+
     scrape_configs:
     - job_name: kubernetes-pods
       kubernetes_sd_configs:
@@ -39,6 +47,7 @@ data:
       - source_labels: [__meta_kubernetes_pod_name]
         action: replace
         target_label: kubernetes_pod_name
+
     {{- range $yandex := .Values.yandex_cloud_services }}
     - job_name: yandex_service_{{ $yandex.service }}
       metrics_path: '/monitoring/v2/prometheusMetrics'
