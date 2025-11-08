@@ -1,6 +1,3 @@
-
----
-
 ## 📘 `momo-store-gitops/README.md`
 
 ```markdown
