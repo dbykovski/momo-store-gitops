@@ -109,17 +109,17 @@ kubectl config use-context momo-context --kubeconfig=kubeconfig.yaml
    docker login gitlab.praktikum-services.ru:5050 \
      -u "gitlab+deploy-token-XXX" \
      -p "<your-token>"
-````
+	````
 
 3. Скопируйте содержимое файла:
 
    ```bash
    cat ~/.docker/config.json
-   ```
+   ````
+
 4. Добавьте полученное содержимое как переменную `DOCKER_CONFIG_JSON`
    в **GitLab CI/CD Variables** проекта **momo-store-gitops**.
 
-```
 ---
 
 ## 🌐 Установка системных компонентов Kubernetes
@@ -245,15 +245,3 @@ deploy-helm:
 **Быковский Дмитрий (std-ext-019-01)**
 Проект по курсу *«DevOps для эксплуатации и разработки»*
 **Ноябрь 2025**
-
-```
-
----
-
-📘 теперь:
-- каждая команда выделена в `bash`-блоках — GitLab покажет **“Copy code”**;
-- YAML-фрагменты пайплайна подсвечиваются как конфигурация;
-- структура читается и выглядит как технический документ уровня production.
-
-Хочешь, я добавлю в самый конец небольшой раздел “🧭 Troubleshooting” (команды kubectl для отладки и проверки деплоя)?
-```
