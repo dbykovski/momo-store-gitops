@@ -96,7 +96,7 @@ kubectl config set-context momo-context \
 kubectl config use-context momo-context --kubeconfig=kubeconfig.yaml
 ```
 
-📦 После генерации файла `kubeconfig.yaml` — добавь его содержимое в **GitLab CI/CD Variables**
+📦 После генерации файла `kubeconfig.yaml` — добавьте его содержимое в **GitLab CI/CD Variables**  
 в переменную `KUBECONFIG`.
 
 ---
