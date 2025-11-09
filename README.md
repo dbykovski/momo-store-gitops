@@ -21,26 +21,7 @@
 
 ```bash
 momo-store-gitops/
-├── momo-chart/
-│   ├── charts/
-│   │   ├── backend/
-│   │   │   ├── templates/
-│   │   │   │   ├── deployment.yaml
-│   │   │   │   ├── service.yaml
-│   │   │   │   ├── vpa.yaml
-│   │   │   └── Chart.yaml
-│   │   ├── frontend/
-│   │   │   ├── templates/
-│   │   │   │   ├── configmap.yaml
-│   │   │   │   ├── deployment.yaml
-│   │   │   │   ├── ingress.yaml
-│   │   │   │   ├── service.yaml
-│   │   │   └── Chart.yaml
-│   ├── templates/
-│   │   ├── _helpers.tpl
-│   │   └── secrets.yaml
-│   ├── Chart.yaml
-│   └── values.yaml
+├── momo-chart/             # Helm-чарты фронтенда и бэкенда (momo-store)
 ├── monitoring-tools/       # Чарты Grafana, Prometheus, Alertmanager
 ├── service-account.yaml    # Сервисный аккаунт для GitLab CI/CD
 ├── .gitlab-ci.yml          # Пайплайн деплоя
