@@ -28,21 +28,25 @@
              ▼
      GitLab CI/CD (momo-store)
  ┌───────────────────────────────┐
- │ 1. Сборка Docker-образов      │
- │ 2. Анализ SonarQube           │
- │ 3. Публикация образов         │
+ │ 1. Тестирование кода          │
+ │ 2. Анализ кода в SonarQube    │
+ │ 3. Сборка Docker-образов      │
+ │ 4. Публикация образов         │
  │    → GitLab Container Registry│
- │ 4. Уведомление в Telegram     │
+ │ 5. Обновление                 │
+ │     GitOps-репозитория        │
+ │     (Helm values)             │
+ │ 6. Уведомление в Telegram     │
  └────────────┬──────────────────┘
               │
               ▼
       GitLab CI/CD (momo-store-gitops)
  ┌────────────────────────────────────┐
  │ 1. Пакуется Helm-чарт momo-chart   │
- │ 2. Отправка чарта → Nexus          │
- │ 3. helm upgrade/install momo-store │
+ │    Отправка чарта → Nexus          │
+ │ 2. helm upgrade/install momo-store │
  │    → Kubernetes cluster            │
- │ 4. Обновление релиза приложения    │
+ │    Обновление релиза приложения    │
  └──────────────────┬─────────────────┘
                     │
                     ▼
