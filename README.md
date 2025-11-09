@@ -1,6 +1,6 @@
 # 🧩 momo-store-gitops
 
-**momo-store-gitops** — репозиторий GitOps-уровня проекта **Momo Store**.  
+**momo-store-gitops** — GitOps-репозиторий проекта **Momo Store**.  
 Содержит Helm-чарты, манифесты, мониторинг и конфигурацию системных компонентов  
 для Kubernetes-кластера в **Яндекс Облаке**.
 
@@ -17,29 +17,59 @@
 
 ---
 
+## 📦 Структура репозитория
+
+```bash
+momo-store-gitops/
+├── momo-chart/
+│   ├── charts/
+│   │   ├── backend/
+│   │   │   ├── templates/
+│   │   │   │   ├── deployment.yaml
+│   │   │   │   ├── service.yaml
+│   │   │   │   ├── vpa.yaml
+│   │   │   └── Chart.yaml
+│   │   ├── frontend/
+│   │   │   ├── templates/
+│   │   │   │   ├── configmap.yaml
+│   │   │   │   ├── deployment.yaml
+│   │   │   │   ├── ingress.yaml
+│   │   │   │   ├── service.yaml
+│   │   │   └── Chart.yaml
+│   ├── templates/
+│   │   ├── _helpers.tpl
+│   │   └── secrets.yaml
+│   ├── Chart.yaml
+│   └── values.yaml
+├── monitoring-tools/       # Чарты Grafana, Prometheus, Alertmanager
+├── service-account.yaml    # Сервисный аккаунт для GitLab CI/CD
+├── .gitlab-ci.yml          # Пайплайн деплоя
+````
+
+---
+
 ## 🧱 Компоненты, развёртываемые через Helm
 
-| Компонент        | Назначение                                                                  |
-|------------------|-----------------------------------------------------------------------------|
-| **ingress-nginx**| Ingress-контроллер, публикация сервисов наружу через L7 LB в Yandex Cloud |
-| **momo-store**   | Деплой фронтенда и бэкенда                                                  |
-| **cert-manager** | Автоматическая выдача TLS-сертификатов (домен: `momo.dbykovski.ru`)         |
-| **Grafana**      | Визуализация метрик                                                         |
-| **Prometheus**   | Сбор метрик                                                                 |
-| **Alertmanager** | Алерты по метрикам                                                          |
-| **VPA**          | Автоматическая настройка ресурсов контейнеров                               |
-
+| Компонент         | Назначение                                                                |
+| ----------------- | ------------------------------------------------------------------------- |
+| **ingress-nginx** | Ingress-контроллер, публикация сервисов наружу через L7 LB в Yandex Cloud |
+| **momo-store**    | Деплой фронтенда и бэкенда                                                |
+| **cert-manager**  | Автоматическая выдача TLS-сертификатов (`momo.dbykovski.ru`)              |
+| **Grafana**       | Визуализация метрик                                                       |
+| **Prometheus**    | Сбор метрик                                                               |
+| **Alertmanager**  | Алерты по метрикам                                                        |
+| **VPA**           | Автоматическая настройка ресурсов контейнеров                             |
 
 ---
 
 ## 🔐 Подготовка доступа из GitLab к кластеру Kubernetes
 
-Для работы пайплайнов и деплоя необходимо добавить два секрета  
+Для работы пайплайнов и деплоя необходимо добавить два секрета
 в **GitLab CI/CD Variables** проекта `momo-store-gitops`:
 
-| Переменная | Назначение |
-|-------------|------------|
-| `KUBECONFIG` | Содержимое kubeconfig-файла для доступа к кластеру |
+| Переменная           | Назначение                                                                         |
+| -------------------- | ---------------------------------------------------------------------------------- |
+| `KUBECONFIG`         | Содержимое kubeconfig-файла для доступа к кластеру                                 |
 | `DOCKER_CONFIG_JSON` | Содержимое файла `~/.docker/config.json` (авторизация в GitLab Container Registry) |
 
 ---
@@ -47,9 +77,10 @@
 ## ⚙️ Настройка подключения к кластеру
 
 ### Получаем ID кластера
+
 ```bash
 yc managed-kubernetes cluster list
-````
+```
 
 ### Подключаемся к кластеру
 
@@ -62,7 +93,7 @@ kubectl cluster-info
 ### Создаём сервисный аккаунт и получаем токен
 
 ```bash
-kubectl apply -f k8s/service-account.yaml
+kubectl apply -f service-account.yaml
 
 SA_SECRET=$(kubectl -n kube-system get secret | grep admin-user-token | awk '{print $1}')
 SA_TOKEN=$(kubectl -n kube-system get secret $SA_SECRET -o jsonpath='{.data.token}' | base64 --decode)
@@ -96,29 +127,33 @@ kubectl config set-context momo-context \
 kubectl config use-context momo-context --kubeconfig=kubeconfig.yaml
 ```
 
-📦 После генерации файла `kubeconfig.yaml` — добавьте его содержимое в **GitLab CI/CD Variables**  
-в переменную `KUBECONFIG`.
+📦 После генерации файла `kubeconfig.yaml` — добавьте его содержимое
+в **GitLab CI/CD Variables** → переменная `KUBECONFIG`.
 
 ---
 
 ## 🐳 Настройка доступа к GitLab Registry
 
-1. Создайте **Deploy Token** с правом `read_registry` в настройках проекта **GitLab**.  
+1. Создайте **Deploy Token** с правом `read_registry` в настройках проекта **GitLab**.
 2. Выполните вход в реестр:
+
    ```bash
    docker login gitlab.praktikum-services.ru:5050 \
      -u "gitlab+deploy-token-XXX" \
      -p "<your-token>"
-	````
-
+   ```
 3. Скопируйте содержимое файла:
 
    ```bash
    cat ~/.docker/config.json
-   ````
+   ```
+4. Закодируйте его содержимое в Base64
 
-4. Добавьте полученное содержимое как переменную `DOCKER_CONFIG_JSON`
-   в **GitLab CI/CD Variables** проекта **momo-store-gitops**.
+   ```bash
+   cat ~/.docker/config.json | base64 -w 0
+   ```
+5. Добавьте полученные данные как переменную `DOCKER_CONFIG_JSON`
+   в **GitLab CI/CD Variables** проекта `momo-store-gitops`.
 
 ---
 
@@ -137,8 +172,6 @@ helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx \
 ```
 
 ### 🔐 cert-manager
-
-Автоматическая выдача TLS-сертификатов:
 
 ```bash
 helm repo add jetstack https://charts.jetstack.io
@@ -176,7 +209,7 @@ helm upgrade --install alertmanager alertmanager \
 
 📊 **Дашборды:**
 
-* Grafana → [http://momo-store-grafana.momo.dbykovski.ru/](http://momo-store-grafana.momo.dbykovski.ru/) **user/user**
+* Grafana → [http://momo-store-grafana.momo.dbykovski.ru/](http://momo-store-grafana.momo.dbykovski.ru/) (`user/user`)
 * Prometheus → [http://momo-store-monitoring.momo.dbykovski.ru/](http://momo-store-monitoring.momo.dbykovski.ru/)
 * Alertmanager → [http://momo-store-alertmanager.momo.dbykovski.ru/](http://momo-store-alertmanager.momo.dbykovski.ru/)
 
@@ -200,6 +233,23 @@ upload-helm:
     - helm package --version "$VERSION" .
     - helm cm-push "./momo-store-${VERSION}.tgz" my-nexus
 ```
+
+---
+
+### 📦 Nexus Helm Repository
+
+Helm-чарты проекта публикуются в приватный репозиторий **Nexus**:
+
+🔗 **[http://nexus.praktikum-services.tech/repository/std-ext-019-01-helm/](http://nexus.praktikum-services.tech/repository/std-ext-019-01-helm/)**
+
+Используется в пайплайне `momo-store-gitops` для:
+
+* загрузки пакованных Helm-чартов (`helm cm-push`);
+* установки и обновления приложения (`helm upgrade --install momo-store my-nexus/momo-store`).
+
+> 💡 Доступ осуществляется через переменные `NEXUS_REPO_USER`, `NEXUS_REPO_PASS`, `NEXUS_REPO_HELM_URL`.
+
+---
 
 #### 🚢 Этап deploy — установка/обновление в кластере
 
@@ -240,34 +290,35 @@ deploy-helm:
 
 ---
 
-## 🤖 Telegram-бот и уведомления 🔗 **[dbykovski-momo-notifications](https://t.me/+Ycjcn3ACE8UwMjJi)**
+## 🤖 Telegram-бот и уведомления
+
+🔗 **[dbykovski-momo-notifications](https://t.me/+Ycjcn3ACE8UwMjJi)**
 
 Для оперативного мониторинга сборок и состояния приложения используется Telegram-канал.
 
 ### 🔔 Назначение
 
-- Уведомления о новых сборках **frontend** и **backend** (релизы из GitLab CI);
-- Уведомления от **Alertmanager** о событиях и инцидентах, связанных с **backend** в кластере Kubernetes.
+* Уведомления о новых сборках **frontend** и **backend** (релизы из GitLab CI);
+* Алерты от **Alertmanager** по состоянию Kubernetes.
 
 ### ⚙️ Реализация
 
-- Telegram-бот интегрирован с **GitLab CI** и **Alertmanager**;
-- Все уведомления автоматически публикуются в единый Telegram-канал проекта;
-- Настройки бота и токен передаются через переменные окружения GitLab:  
+* Telegram-бот интегрирован с **GitLab CI** и **Alertmanager**;
+* Токены передаются через переменные GitLab:
   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
 
 ---
 
 ## 🌐 Проверка результата
 
-После успешного развёртывания инфраструктуры и деплоя приложения  
-проект доступен по адресу:  
+После успешного развёртывания инфраструктуры и деплоя приложения
+проект доступен по адресу:
 🔗 **[https://momo.dbykovski.ru](https://momo.dbykovski.ru)**
 
 ---
 
 ## 👨‍💻 Автор
 
-- **Дмитрий Быковский**, std-ext-019-01  
-- Проект по курсу *«DevOps для эксплуатации и разработки»*  
-- Ноябрь 2025
+* **Дмитрий Быковский**, std-ext-019-01
+* Проект по курсу *«DevOps для эксплуатации и разработки»*
+* Ноябрь 2025
