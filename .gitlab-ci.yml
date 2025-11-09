@@ -69,13 +69,13 @@ notify:
     - job: deploy-helm
       artifacts: false
   rules:
-    - if: '$CI_JOB_STATUS == "success"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_JOB_STATUS == "success"'
   script:
     - |
       curl -X POST -H "Content-Type: application/json" \
       -H "parse_mode: Markdown" \
       -d "{\"chat_id\": \"${TELEGRAM_CHAT_ID}\",
-           \"text\": \"🚀 *Успешный деплой momo-store ${VERSION}*\n
+           \"text\": \"🚀 *Успешный деплой momo-store ${VERSION} (main)*\n
            🧩 Helm chart: \`momo-store-${VERSION}.tgz\`\n
            ✅ Деплой завершён успешно!\"}" \
       "${TELEGRAM_API}"
