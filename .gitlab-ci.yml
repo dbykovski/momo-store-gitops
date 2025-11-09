@@ -8,10 +8,14 @@ workflow:
 stages:
   - release
   - deploy
+  - notify
 
 variables:
   VERSION: 0.1.${CI_PIPELINE_ID}
 
+# ------------------------------------------------------------
+# 🧱 RELEASE: пакуем и публикуем Helm chart в Nexus
+# ------------------------------------------------------------
 upload-helm:
   stage: release
   image: lwolf/helm-kubectl-docker:v1.21.1-v3.6.0
@@ -31,6 +35,9 @@ upload-helm:
       --password "$NEXUS_REPO_PASS"
       --context-path "$NEXUS_REPO_CONTEXT_PATH"
 
+# ------------------------------------------------------------
+# 🚀 DEPLOY: установка / обновление релиза из Nexus
+# ------------------------------------------------------------
 deploy-helm:
   stage: deploy
   image: lwolf/helm-kubectl-docker:v1.21.1-v3.6.0
@@ -52,3 +59,23 @@ deploy-helm:
       --atomic --timeout 15m
   after_script:
     - rm $HOME/.kube/config
+
+# ------------------------------------------------------------
+# 📢 NOTIFY: отправка уведомления в Telegram
+# ------------------------------------------------------------
+notify:
+  stage: notify
+  needs:
+    - job: deploy-helm
+      artifacts: false
+  rules:
+    - if: '$CI_JOB_STATUS == "success"'
+  script:
+    - |
+      curl -X POST -H "Content-Type: application/json" \
+      -H "parse_mode: Markdown" \
+      -d "{\"chat_id\": \"${TELEGRAM_CHAT_ID}\",
+           \"text\": \"🚀 *Успешный деплой momo-store ${VERSION}*\n
+           🧩 Helm chart: \`momo-store-${VERSION}.tgz\`\n
+           ✅ Деплой завершён успешно!\"}" \
+      "${TELEGRAM_API}"
